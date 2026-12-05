@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth/current-user';
-import { tambahSkill, hapusSkill } from '@/lib/actions/profil';
+import KeahlianEditor, { type DokItem, type SkillAwal } from './keahlian-editor';
+
+export const dynamic = 'force-dynamic';
 
 export default async function ProfilSkillPage() {
   const current = await getCurrentUser();
@@ -10,6 +12,18 @@ export default async function ProfilSkillPage() {
   const supabase = await createClient();
   const { data: profil } = await supabase.from('profiles').select('skills').eq('id', current.id).single();
   const skills: string[] = profil?.skills ?? [];
+
+  const { data: ks } = await supabase
+    .from('keahlian_pekerja')
+    .select('skill, pengalaman_tahun, tarif, satuan_tarif, tanpa_sertifikat')
+    .eq('user_id', current.id);
+  const { data: dok } = await supabase
+    .from('dokumen_pekerja')
+    .select('id, jenis, judul, skill')
+    .eq('user_id', current.id)
+    .order('created_at', { ascending: false });
+  const { data: sub } = await supabase.from('kategori_sub').select('nama').order('nama');
+  const saran = Array.from(new Set(((sub ?? []) as { nama: string }[]).map((s) => s.nama)));
 
   const { data: ratingList } = await supabase
     .from('rating').select('rating, komentar').eq('untuk_user_id', current.id);
@@ -20,15 +34,15 @@ export default async function ProfilSkillPage() {
     : null;
 
   return (
-    <div className="p-6 max-w-lg space-y-6">
+    <div className="p-6 max-w-2xl space-y-6">
       <h1 className="text-xl font-semibold text-neutral-900">Profil & Skill</h1>
 
       <Link
         href="/profil/tarif-dokumen"
         className="block rounded-lg border border-neutral-200 p-4 text-sm hover:bg-neutral-50"
       >
-        <span className="font-medium text-neutral-900">Tarif & dokumen</span>
-        <span className="mt-0.5 block text-neutral-500">Atur tarif kerja, unggah sertifikat, bukti keahlian, atau SIM</span>
+        <span className="font-medium text-neutral-900">Dokumen</span>
+        <span className="mt-0.5 block text-neutral-500">Kelola sertifikat, bukti keahlian, atau SIM</span>
       </Link>
 
       <div className="rounded-lg border border-neutral-200 p-4">
@@ -44,22 +58,13 @@ export default async function ProfilSkillPage() {
 
       <div>
         <h2 className="font-medium text-neutral-900 mb-2">Skill Saya</h2>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {skills.map((s) => (
-            <form key={s} action={hapusSkill.bind(null, s)}>
-              <button className="flex items-center gap-1 rounded-full bg-secondary-50 text-secondary-700 px-3 py-1 text-sm">
-                {s} <span className="text-secondary-400">×</span>
-              </button>
-            </form>
-          ))}
-          {skills.length === 0 && <p className="text-neutral-400 text-sm">Belum ada skill ditambahkan</p>}
-        </div>
-
-        <form action={tambahSkill} className="flex gap-2">
-          <input name="skill" placeholder="Tambah skill, mis. Tukang Kayu"
-            className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
-          <button className="rounded-lg bg-primary-500 px-4 py-2 text-white text-sm">Tambah</button>
-        </form>
+        <KeahlianEditor
+          userId={current.id}
+          skillList={skills}
+          awal={(ks ?? []) as SkillAwal[]}
+          dokumen={(dok ?? []) as DokItem[]}
+          saran={saran}
+        />
       </div>
 
       {jumlahRating > 0 && (

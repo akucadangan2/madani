@@ -352,14 +352,12 @@ export default async function CariPekerjaPage({ searchParams }: { searchParams: 
                           </span>
                         ))}
                       </div>
-                      {Number(p.jumlah_dokumen ?? 0) > 0 && (
-                        <Link
-                          href={'/cari-pekerja/' + p.id + '?n=' + encodeURIComponent(nama)}
-                          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
-                        >
-                          <FileText className="h-4 w-4" /> Lihat sertifikat & dokumen ({p.jumlah_dokumen})
-                        </Link>
-                      )}
+                      <Link
+href={'/cari-pekerja/' + p.id + '?n=' + encodeURIComponent(nama)}
+className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
+>
+<FileText className="h-4 w-4" /> Lihat keahlian & sertifikat{Number(p.jumlah_dokumen ?? 0) > 0 ? ' (' + p.jumlah_dokumen + ')' : ''}
+</Link>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <KontakButton pekerjaId={p.id} nama={nama} biaya={biaya} gratis={!!p.sudah_kontak} />
                         <Link
