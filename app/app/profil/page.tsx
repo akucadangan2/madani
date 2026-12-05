@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { Check, ChevronRight, LogOut, ShieldCheck, Wallet } from 'lucide-react';
+import { Briefcase, Check, ChevronRight, LogOut, ShieldCheck, Wallet } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 
 const LABEL_PERAN: Record<string, string> = {
@@ -185,7 +185,19 @@ export default async function ProfilPage({
             <ChevronRight className="h-4 w-4 text-neutral-400" />
           </Link>
 
-          <Link
+          {roles.includes('pencari_kerja') && (
+<Link
+href="/profil/skill"
+className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3.5 hover:bg-neutral-50"
+>
+<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+<Briefcase className="h-[18px] w-[18px]" />
+</span>
+<span className="flex-1 text-sm font-medium text-neutral-900">Keahlian & tarif</span>
+<ChevronRight className="h-4 w-4 text-neutral-400" />
+</Link>
+)}
+<Link
             href="/profil/verifikasi-ktp"
             className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3.5 hover:bg-neutral-50"
           >
