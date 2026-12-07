@@ -148,6 +148,45 @@ export default async function CariPekerjaPage({ searchParams }: { searchParams: 
     : k
       ? semua.filter((p) => grupPekerja(p).has(k))
       : [];
+  type Rin = {
+    user_id: string;
+    skill: string;
+    pengalaman_tahun: number | null;
+    tarif: number | string | null;
+    satuan_tarif: string | null;
+    jumlah_sertifikat: number | null;
+  };
+  const { data: rinData } =
+    daftar.length > 0
+      ? await supabase.rpc('app_keahlian_banyak', { p_ids: daftar.map((p) => p.id) })
+      : { data: null };
+  const rinMap = new Map<string, Rin[]>();
+  for (const r of (rinData ?? []) as Rin[]) {
+    rinMap.set(r.user_id, [...(rinMap.get(r.user_id) ?? []), r]);
+  }
+  const qLower = q.toLowerCase();
+  const skillCocok = (p: Pekerja): Rin[] => {
+    const semuaRin = rinMap.get(p.id) ?? [];
+    if (q) {
+      const cocok = semuaRin.filter((r) => r.skill.toLowerCase().includes(qLower));
+      return cocok.length > 0 ? cocok : semuaRin;
+    }
+    if (k) return semuaRin.filter((r) => (subKeKategori.get(r.skill.trim().toLowerCase()) ?? LAINNYA) === k);
+    return [];
+  };
+  const infoRin = (r: Rin): string => {
+    const bagian: string[] = [];
+    if (r.pengalaman_tahun != null) {
+      bagian.push(r.pengalaman_tahun === 0 ? 'Baru mulai' : 'Pengalaman ' + r.pengalaman_tahun + ' tahun');
+    } else {
+      bagian.push('Pengalaman belum diisi');
+    }
+    const t = Number(r.tarif ?? 0);
+    bagian.push(t > 0 ? 'Rp ' + t.toLocaleString('id-ID') + (r.satuan_tarif ? ' / ' + r.satuan_tarif : '') : 'Tarif belum diisi');
+    const j = Number(r.jumlah_sertifikat ?? 0);
+    if (j > 0) bagian.push(j + ' sertifikat');
+    return bagian.join(' - ');
+  };
 
   return (
     <div className="min-h-screen bg-neutral-50 pb-16">
@@ -352,7 +391,12 @@ export default async function CariPekerjaPage({ searchParams }: { searchParams: 
                           </span>
                         ))}
                       </div>
-                      <Link
+                      {skillCocok(p).slice(0, 3).map((r) => (
+<div key={r.skill} className="mt-2 rounded-xl bg-primary-50 px-3 py-2 text-sm">
+<p className="font-semibold capitalize text-neutral-900">{r.skill}</p>
+<p className="text-neutral-700">{infoRin(r)}</p>
+</div>
+))}<Link
 href={'/cari-pekerja/' + p.id + '?n=' + encodeURIComponent(nama)}
 className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
 >
