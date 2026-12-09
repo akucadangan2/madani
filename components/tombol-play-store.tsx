@@ -16,7 +16,7 @@ export default function TombolPlayStore({
       ? 'hidden md:inline-flex px-4 py-2 text-[15px]'
       : 'inline-flex w-full px-7 py-3.5 sm:w-auto';
   return (
-    <a
+    <><a
       href={PLAY_STORE_URL}
       target="_blank"
       rel="noopener noreferrer"
@@ -33,6 +33,6 @@ export default function TombolPlayStore({
     >
       <Download className="h-4 w-4" />
       Unduh di App Store
-    </a>
+    </a></>
   );
 }
