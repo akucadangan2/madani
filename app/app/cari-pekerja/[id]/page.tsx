@@ -37,10 +37,10 @@ export default async function DokumenPekerjaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ n?: string }>;
+  searchParams: Promise<{ n?: string; q?: string }>;
 }) {
   const { id } = await params;
-  const { n } = await searchParams;
+  const { n, q } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -56,7 +56,15 @@ export default async function DokumenPekerjaPage({
       .eq('tampil_publik', true)
       .order('created_at', { ascending: false }),
   ]);
-  const rincian = (rinData ?? []) as Rincian[];
+  const semuaRincian = (rinData ?? []) as Rincian[];
+  const kunci = (q ?? '').trim().toLowerCase();
+  let rincian = semuaRincian;
+  if (kunci) {
+    const penuh = semuaRincian.filter((r) => r.skill.toLowerCase().includes(kunci));
+    const kata = kunci.split(/\s+/).filter((k) => k.length >= 3);
+    const sebagian = semuaRincian.filter((r) => kata.some((k) => r.skill.toLowerCase().includes(k)));
+    rincian = penuh.length > 0 ? penuh : sebagian.length > 0 ? sebagian : semuaRincian;
+  }
   const dokumen = (data ?? []) as Dok[];
 
   const urlMap = new Map<string, string>();
@@ -70,7 +78,7 @@ export default async function DokumenPekerjaPage({
     }
   }
 
-  const namaSkill = new Set(rincian.map((r) => r.skill));
+  const namaSkill = new Set(semuaRincian.map((r) => r.skill));
   const lainnya = dokumen.filter((d) => !d.skill || !namaSkill.has(d.skill));
 
   const kartuDok = (d: Dok) => {
@@ -103,7 +111,18 @@ export default async function DokumenPekerjaPage({
       </Link>
       <h1 className="mb-1 mt-3 font-display text-2xl font-bold">Keahlian & sertifikat</h1>
       <p className="mb-4 text-sm text-neutral-500">{n ? 'Milik ' + n : 'Data pekerja'}</p>
-      <PesanPekerja pekerjaId={id} />
+      <PesanPekerja pekerjaId={id} skillAwal={q ?? ''} />
+
+      {rincian.length < semuaRincian.length && (
+        <p className="mb-3 text-sm">
+          <Link
+            href={'/cari-pekerja/' + id + (n ? '?n=' + encodeURIComponent(n) : '')}
+            className="font-semibold text-primary-600 hover:underline"
+          >
+            Lihat semua keahlian
+          </Link>
+        </p>
+      )}
 
       {rincian.length === 0 && dokumen.length === 0 && (
         <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-sm text-neutral-500">

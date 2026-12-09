@@ -18,7 +18,7 @@ function hariIni() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-export default function PesanPekerja({ pekerjaId }: { pekerjaId: string }) {
+export default function PesanPekerja({ pekerjaId, skillAwal = '' }: { pekerjaId: string; skillAwal?: string }) {
   const supabase = createClient();
   const router = useRouter();
   const [tampil, setTampil] = useState(true);
@@ -42,7 +42,11 @@ export default function PesanPekerja({ pekerjaId }: { pekerjaId: string }) {
       if (batal) return;
       const daftar = ((data ?? []) as Skill[]).filter((x) => Number(x.tarif) > 0);
       setSkill(daftar);
-      if (daftar.length > 0) setPilih(daftar[0].skill);
+      if (daftar.length > 0) {
+        const kunci = skillAwal.trim().toLowerCase();
+        const cocok = kunci ? daftar.find((x) => x.skill.toLowerCase().includes(kunci)) : undefined;
+        setPilih((cocok ?? daftar[0]).skill);
+      }
     })();
     return () => {
       batal = true;

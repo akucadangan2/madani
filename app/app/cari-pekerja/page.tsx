@@ -397,7 +397,7 @@ export default async function CariPekerjaPage({ searchParams }: { searchParams: 
 <p className="text-neutral-700">{infoRin(r)}</p>
 </div>
 ))}<Link
-href={'/cari-pekerja/' + p.id + '?n=' + encodeURIComponent(nama)}
+href={'/cari-pekerja/' + p.id + '?n=' + encodeURIComponent(nama) + (q ? '&q=' + encodeURIComponent(q) : '')}
 className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
 >
 <FileText className="h-4 w-4" /> Lihat keahlian & sertifikat{Number(p.jumlah_dokumen ?? 0) > 0 ? ' (' + p.jumlah_dokumen + ')' : ''}
