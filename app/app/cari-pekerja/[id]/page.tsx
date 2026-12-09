@@ -66,6 +66,8 @@ export default async function DokumenPekerjaPage({
     rincian = penuh.length > 0 ? penuh : sebagian.length > 0 ? sebagian : semuaRincian;
   }
   const dokumen = (data ?? []) as Dok[];
+  const { data: ktpData } = await supabase.rpc('app_ktp_pekerja', { p_user: id });
+  const ktpOk = ktpData === true;
 
   const urlMap = new Map<string, string>();
   if (dokumen.length > 0) {
@@ -113,17 +115,6 @@ export default async function DokumenPekerjaPage({
       <p className="mb-4 text-sm text-neutral-500">{n ? 'Milik ' + n : 'Data pekerja'}</p>
       <PesanPekerja pekerjaId={id} skillAwal={q ?? ''} />
 
-      {rincian.length < semuaRincian.length && (
-        <p className="mb-3 text-sm">
-          <Link
-            href={'/cari-pekerja/' + id + (n ? '?n=' + encodeURIComponent(n) : '')}
-            className="font-semibold text-primary-600 hover:underline"
-          >
-            Lihat semua keahlian
-          </Link>
-        </p>
-      )}
-
       {rincian.length === 0 && dokumen.length === 0 && (
         <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-sm text-neutral-500">
           Pekerja ini belum mengisi rincian keahlian.
@@ -139,6 +130,7 @@ export default async function DokumenPekerjaPage({
               <div className="rounded-2xl bg-primary-50 p-4">
                 <p className="font-semibold text-neutral-900">{r.skill}</p>
                 {info && <p className="mt-0.5 text-sm text-neutral-700">{info}</p>}
+                {ktpOk && <p className="mt-1 text-xs font-semibold text-primary-700">KTP terverifikasi &#10003;</p>}
                 {dok.length === 0 && <p className="mt-1 text-xs text-neutral-500">Belum ada sertifikat yang dibuka untuk umum.</p>}
               </div>
               {dok.length > 0 && <div className="mt-2 space-y-3">{dok.map(kartuDok)}</div>}
@@ -146,7 +138,7 @@ export default async function DokumenPekerjaPage({
           );
         })}
 
-        {lainnya.length > 0 && (
+        {rincian.length === semuaRincian.length && lainnya.length > 0 && (
           <section>
             <h2 className="mb-2 text-sm font-semibold text-neutral-700">Dokumen lainnya</h2>
             <div className="space-y-3">{lainnya.map(kartuDok)}</div>
