@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Check, ChevronLeft, Lock, MapPin, Star } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { lamarKerja, terimaLamaran, bayarTask, selesaikanTask } from '@/lib/actions/kerja';
+import { pekerjaTandaiSelesai, batalkanTaskRefund } from '@/lib/actions/kerja-konfirmasi';
 import { rupiah, waktuRelatif } from '@/lib/admin/data';
 import RatingKerja from './rating-kerja';
 import ChatButton from '@/app/app/chat/_components/chat-button';
@@ -20,6 +21,7 @@ type Task = {
   satuan_upah: string | null;
   status: string;
   worker_terpilih_id: string | null;
+  pekerja_selesai_at?: string | null;
   created_at: string;
 };
 
@@ -129,6 +131,7 @@ export default async function KerjaDetailPage({
   const dibayar = trx?.status === 'held' || trx?.status === 'released';
   const langkah = task.status === 'selesai' ? 4 : dibayar ? 3 : 1;
   const batal = task.status === 'dibatalkan';
+  const pekerjaSelesai = !!task.pekerja_selesai_at;
 
   const LANGKAH = task.status === 'terbuka' ? ['Dibuka', 'Pekerja dipilih', 'Dana ditahan', 'Selesai'] : ['Dipesan', 'Dibayar', 'Dikerjakan', 'Selesai'];
 
@@ -261,7 +264,7 @@ export default async function KerjaDetailPage({
                 <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    Dana ditahan platform dan baru dicairkan ke pekerja setelah kamu menyatakan pekerjaan selesai.
+                    Dana ditahan platform dan baru dicairkan ke pekerja setelah pekerja menandai selesai dan kamu menyetujui.
                     <strong> Mode uji coba:</strong> pembayaran disimulasikan, belum ada uang sungguhan yang bergerak.
                   </span>
                 </div>
@@ -274,12 +277,31 @@ export default async function KerjaDetailPage({
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
                   <Lock className="h-4 w-4" /> Dana {rupiah(task.upah)} sedang ditahan.
                 </div>
-                <form action={selesaikanTask.bind(null, task.id)} className="mt-3">
-                  <button className={btnGreen}>Pekerjaan selesai, cairkan dana</button>
-                </form>
-                <p className="mt-2 text-xs text-neutral-500">
-                  Klik hanya setelah pekerjaan benar-benar selesai. Pencairan tidak bisa dibatalkan.
-                </p>
+                {pekerjaSelesai ? (
+                  <>
+                    <div className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
+                      Pekerja sudah menandai pekerjaan selesai. Periksa hasilnya, lalu setujui agar dana dicairkan ke pekerja.
+                    </div>
+                    <form action={selesaikanTask.bind(null, task.id)} className="mt-3">
+                      <button className={btnGreen}>Setuju, cairkan dana ke pekerja</button>
+                    </form>
+                    <p className="mt-2 text-xs text-neutral-500">
+                      Klik hanya jika hasil pekerjaan sudah sesuai. Pencairan tidak bisa dibatalkan. Jika ada masalah, hubungi admin sebelum menyetujui.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-3 text-sm text-neutral-600">
+                      Menunggu pekerja menandai pekerjaan selesai. Setelah itu kamu bisa memeriksa dan menyetujui hasilnya.
+                    </p>
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-sm font-medium text-red-600">Batalkan pekerjaan</summary>
+                      <form action={batalkanTaskRefund.bind(null, task.id)} className="mt-2">
+                        <button className="text-sm font-semibold text-red-600 underline">Ya, batalkan dan kembalikan dana ke saldoku</button>
+                      </form>
+                    </details>
+                  </>
+                )}
               </>
             )}
           </section>
@@ -291,9 +313,26 @@ export default async function KerjaDetailPage({
             <div className="font-semibold">Kamu terpilih untuk pekerjaan ini</div>
             <p className="mt-1">
               {dibayar
-                ? `Dana ${rupiah(task.upah)} sudah ditahan. Kerjakan, lalu pemberi kerja akan mengonfirmasi dan dana masuk ke saldomu.`
+                ? `Dana ${rupiah(task.upah)} sudah ditahan. Kerjakan, lalu tekan "Pekerjaan selesai". Dana masuk ke saldomu setelah pemberi kerja menyetujui.`
                 : 'Menunggu pemberi kerja membayar dan menahan dana. Mulai bekerja setelah dana ditahan.'}
             </p>
+
+            {dibayar &&
+              (pekerjaSelesai ? (
+                <p className="mt-3 font-medium">Kamu sudah menandai selesai. Menunggu persetujuan pemberi kerja.</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <form action={pekerjaTandaiSelesai.bind(null, task.id)}>
+                    <button className={btnGreen}>Pekerjaan selesai</button>
+                  </form>
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-red-700">Mundur dari pekerjaan ini</summary>
+                    <form action={batalkanTaskRefund.bind(null, task.id)} className="mt-2">
+                      <button className="text-sm font-semibold text-red-700 underline">Ya, mundur dan kembalikan dana ke pemberi kerja</button>
+                    </form>
+                  </details>
+                </div>
+              ))}
           </section>
         )}
 
