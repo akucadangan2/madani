@@ -127,10 +127,10 @@ export default async function KerjaDetailPage({
   );
 
   const dibayar = trx?.status === 'held' || trx?.status === 'released';
-  const langkah = task.status === 'selesai' ? 4 : dibayar ? 3 : task.status === 'proses' ? 2 : 1;
+  const langkah = task.status === 'selesai' ? 4 : dibayar ? 3 : 1;
   const batal = task.status === 'dibatalkan';
 
-  const LANGKAH = ['Dibuka', 'Pekerja dipilih', 'Dana ditahan', 'Selesai'];
+  const LANGKAH = task.status === 'terbuka' ? ['Dibuka', 'Pekerja dipilih', 'Dana ditahan', 'Selesai'] : ['Dipesan', 'Dibayar', 'Dikerjakan', 'Selesai'];
 
   const lawanId = isPemilik ? task.worker_terpilih_id : isWorker ? task.pemberi_kerja_id : null;
   const diberi = ratingTask.find((r) => r.dari_user_id === user.id) ?? null;

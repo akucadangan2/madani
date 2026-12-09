@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import PesanPekerja from '../pesan-pekerja';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +103,7 @@ export default async function DokumenPekerjaPage({
       </Link>
       <h1 className="mb-1 mt-3 font-display text-2xl font-bold">Keahlian & sertifikat</h1>
       <p className="mb-4 text-sm text-neutral-500">{n ? 'Milik ' + n : 'Data pekerja'}</p>
+      <PesanPekerja pekerjaId={id} />
 
       {rincian.length === 0 && dokumen.length === 0 && (
         <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-sm text-neutral-500">
