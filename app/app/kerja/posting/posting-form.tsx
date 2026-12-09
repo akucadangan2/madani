@@ -16,7 +16,7 @@ const TIPS = [
   'Tulis judul yang spesifik, misalnya "Bantu Angkut Barang Gudang" bukan cuma "Butuh Pekerja".',
   'Jelaskan jam kerja, lokasi persis, dan syarat yang dibutuhkan di deskripsi.',
   'Pasang upah yang wajar sesuai beban kerja, ini yang paling dilihat pencari kerja.',
-  'Dana upah ditahan sistem (escrow) dan baru cair setelah kamu tandai pekerjaan selesai.',
+  'Dana upah ditahan sistem (escrow) dan baru cair setelah pekerja menandai selesai dan kamu menyetujui.',
 ];
 
 const SATUAN_UPAH = [
@@ -232,7 +232,7 @@ export function PostingForm({
                 ))}
               </div>
               <p className="mt-1.5 text-xs text-neutral-400">
-                Dana ditahan sistem (escrow) dan baru dicairkan setelah kamu tandai pekerjaan selesai.
+                Dana ditahan sistem (escrow) dan baru dicairkan setelah pekerja menandai selesai dan kamu menyetujui.
               </p>
             </div>
 

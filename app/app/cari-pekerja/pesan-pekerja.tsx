@@ -18,13 +18,22 @@ function hariIni() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-export default function PesanPekerja({ pekerjaId, skillAwal = '' }: { pekerjaId: string; skillAwal?: string }) {
+export default function PesanPekerja({
+  pekerjaId,
+  skillAwal = '',
+  label = 'Pilih Pekerja',
+}: {
+  pekerjaId: string;
+  skillAwal?: string;
+  label?: string;
+}) {
   const supabase = createClient();
   const router = useRouter();
   const [tampil, setTampil] = useState(true);
   const [buka, setBuka] = useState(false);
   const [skill, setSkill] = useState<Skill[]>([]);
   const [pilih, setPilih] = useState('');
+  const [bolehGanti, setBolehGanti] = useState(false);
   const [durasi, setDurasi] = useState(1);
   const [tanggal, setTanggal] = useState(hariIni());
   const [sibuk, setSibuk] = useState(false);
@@ -44,8 +53,14 @@ export default function PesanPekerja({ pekerjaId, skillAwal = '' }: { pekerjaId:
       setSkill(daftar);
       if (daftar.length > 0) {
         const kunci = skillAwal.trim().toLowerCase();
-        const cocok = kunci ? daftar.find((x) => x.skill.toLowerCase().includes(kunci)) : undefined;
+        let cocok = kunci ? daftar.find((x) => x.skill.toLowerCase().includes(kunci)) : undefined;
+        if (!cocok && kunci) {
+          const kata = kunci.split(/\s+/).filter((k) => k.length >= 3);
+          const sebagian = daftar.filter((x) => kata.some((k) => x.skill.toLowerCase().includes(k)));
+          if (sebagian.length === 1) cocok = sebagian[0];
+        }
         setPilih((cocok ?? daftar[0]).skill);
+        setBolehGanti(!cocok && daftar.length > 1);
       }
     })();
     return () => {
@@ -86,28 +101,38 @@ export default function PesanPekerja({ pekerjaId, skillAwal = '' }: { pekerjaId:
           onClick={() => setBuka(true)}
           className="w-full rounded-xl bg-primary-600 px-4 py-3 text-sm font-semibold text-white hover:opacity-90"
         >
-          Pilih Pekerja
+          {label}
         </button>
       ) : (
         <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
           <h3 className="text-base font-bold">Konfirmasi Pemesanan</h3>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">Jenis pekerjaan</span>
-            <select
-              value={aktif.skill}
-              onChange={(e) => {
-                setPilih(e.target.value);
-                setDurasi(1);
-              }}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
-            >
-              {skill.map((x) => (
-                <option key={x.skill} value={x.skill}>
-                  {`${x.skill} - ${rupiah(Number(x.tarif))}/${x.satuan_tarif}`}
-                </option>
-              ))}
-            </select>
-          </label>
+          {bolehGanti ? (
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium">Jenis pekerjaan</span>
+              <select
+                value={aktif.skill}
+                onChange={(e) => {
+                  setPilih(e.target.value);
+                  setDurasi(1);
+                }}
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+              >
+                {skill.map((x) => (
+                  <option key={x.skill} value={x.skill}>
+                    {`${x.skill} - ${rupiah(Number(x.tarif))}/${x.satuan_tarif}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="text-sm">
+              <span className="mb-1 block font-medium">Jenis pekerjaan</span>
+              <div className="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2">
+                <span className="font-semibold">{aktif.skill}</span>
+                <span className="text-neutral-600">{`${rupiah(Number(aktif.tarif))}/${aktif.satuan_tarif}`}</span>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">
               <span className="mb-1 block font-medium">Tanggal mulai</span>
@@ -137,7 +162,7 @@ export default function PesanPekerja({ pekerjaId, skillAwal = '' }: { pekerjaId:
             <span className="text-lg font-extrabold">{rupiah(total)}</span>
           </div>
           <p className="text-xs text-neutral-500">
-            Dana ditahan aman di MADANI dan baru dicairkan ke pekerja setelah kamu menandai pekerjaan selesai.
+            Dana ditahan aman di MADANI dan dicairkan ke pekerja setelah pekerja menandai pekerjaan selesai dan kamu menyetujuinya. Jika batal, dana dikembalikan ke saldo kamu.
             Pembayaran dilakukan di langkah berikutnya.
           </p>
           {galat && <p className="text-sm text-red-600">{galat}</p>}

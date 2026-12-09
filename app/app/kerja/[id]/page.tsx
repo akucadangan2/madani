@@ -265,7 +265,6 @@ export default async function KerjaDetailPage({
                   <Lock className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     Dana ditahan platform dan baru dicairkan ke pekerja setelah pekerja menandai selesai dan kamu menyetujui.
-                    <strong> Mode uji coba:</strong> pembayaran disimulasikan, belum ada uang sungguhan yang bergerak.
                   </span>
                 </div>
                 <form action={bayarTask.bind(null, task.id)} className="mt-3">

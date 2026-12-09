@@ -6,6 +6,7 @@ import { kirimPesan, hapusRiwayat } from '@/lib/actions/chat';
 import AutoRefresh from '../_components/auto-refresh';
 import ScrollBawah from '../_components/scroll-bawah';
 import KirimForm from '../_components/kirim-form';
+import PesanPekerja from '@/app/app/cari-pekerja/pesan-pekerja';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +75,10 @@ export default async function ChatRoomPage({ params }: { params: Promise<{ id: s
               ))}
           </div>
         </div>
+      </div>
+
+      <div className="mt-3">
+        <PesanPekerja pekerjaId={lawan.lawan_id} label="Pesan jasa pekerja ini" />
       </div>
 
       <details className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
