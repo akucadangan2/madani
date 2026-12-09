@@ -32,6 +32,9 @@ export default function SiteFooter() {
               <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
                 Unduh di Google Play
               </a>
+              <a href="https://apps.apple.com/id/app/madani-berdaya/id6835041742" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                Unduh di App Store
+              </a>
             </li>
             <li><Link href="/register" className="hover:underline">Daftar gratis</Link></li>
             <li><Link href="/login" className="hover:underline">Masuk</Link></li>

@@ -25,5 +25,14 @@ export default function TombolPlayStore({
       <Download className="h-4 w-4" />
       Unduh di Google Play
     </a>
+    <a
+      href="https://apps.apple.com/id/app/madani-berdaya/id6835041742"
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${dasar} ${gaya} ${className}`}
+    >
+      <Download className="h-4 w-4" />
+      Unduh di App Store
+    </a>
   );
 }
