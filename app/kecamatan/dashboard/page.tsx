@@ -52,7 +52,7 @@ export default async function KecamatanDashboardPage() {
           <h2 className="font-medium text-neutral-900 mb-2">Porsi Bagi Hasil Kecamatan</h2>
           <p className="text-sm text-neutral-600">
             Kecamatan mendapat <span className="font-semibold text-primary-700">{bagiHasil.persentase_kecamatan}%</span> dari
-            setiap transaksi yang selesai di wilayah ini.
+            setiap transaksi yang selesai di wilayah ini, dihitung dari dana setelah dipotong biaya pembayaran.
           </p>
         </div>
       )}
