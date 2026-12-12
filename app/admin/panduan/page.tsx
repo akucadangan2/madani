@@ -61,7 +61,7 @@ export default function PanduanKeuangan() {
             <thead className="bg-neutral-50 text-xs text-neutral-500">
               <tr>
                 <th className="px-3 py-2">Pihak</th>
-                <th className="px-3 py-2">Bagian standar</th>
+                <th className="px-3 py-2">Bagian standar (dari dana setelah biaya QRIS)</th>
                 <th className="px-3 py-2">Ke mana</th>
               </tr>
             </thead>
@@ -88,19 +88,26 @@ export default function PanduanKeuangan() {
           Persentase dapat berbeda per kecamatan dan diatur di menu <Link href="/admin/bagi-hasil" className="font-medium text-secondary-700 hover:underline">Bagi Hasil</Link>.
           Total ketiga persentase harus 100%.
         </p>
+        <p>
+          Biaya QRIS (Rp1.110 untuk transaksi sampai Rp100.000, 0,7% di atas itu) dipotong DOKU dari dana yang
+          masuk. Pembeli hanya membayar harga. Bagian penjual atau pekerja, MADANI, dan kecamatan dihitung dari
+          dana setelah dipotong biaya ini, jadi biayanya ditanggung bersama sesuai persentase. Contoh transaksi
+          Rp50.000: biaya Rp1.110, dasar hitung Rp48.890, penjual atau pekerja Rp44.001, MADANI Rp3.422,
+          kecamatan Rp1.467.
+        </p>
       </Bagian>
 
       <Bagian nomor={3} judul="Isi saldo (top up)">
         <p>
           Pengguna memilih jumlah di menu Saldo lalu membayar lewat DOKU. Setelah DOKU mengirim konfirmasi
-          pembayaran, saldo bertambah otomatis dengan keterangan Isi saldo. Admin tidak perlu melakukan apa pun.
+          pembayaran, saldo bertambah otomatis dengan keterangan Isi saldo. Admin tidak perlu melakukan apa pun. Bila potongan biaya QRIS untuk isi saldo diaktifkan, saldo yang masuk sudah dikurangi biaya itu (isi Rp10.000 menjadi saldo Rp8.890).
         </p>
       </Bagian>
 
       <Bagian nomor={4} judul="Memproses penarikan saldo (harian atau sesuai jadwal)">
         <p>
           Buka menu <Link href="/admin/pencairan-dana" className="font-medium text-secondary-700 hover:underline">Pencairan Dana</Link>.
-          Permintaan melewati empat status: Menunggu, Antrean transfer, Selesai, atau Ditolak.
+          Permintaan melewati empat status: Menunggu, Antrean transfer, Selesai, atau Ditolak. Setiap penarikan dikenakan biaya transfer Rp3.000 yang dipotong dari jumlah yang ditarik, dengan minimal penarikan Rp10.000.
         </p>
         <Langkah
           item={[
@@ -128,7 +135,7 @@ export default function PanduanKeuangan() {
           ]}
         />
         <p>
-          Persentase dihitung memakai pengaturan Bagi Hasil saat halaman dibuka. Ubah persentase pada awal
+          Persentase dihitung memakai pengaturan Bagi Hasil saat halaman dibuka, dari dana setelah dipotong biaya pembayaran QRIS. Ubah persentase pada awal
           bulan, bukan di tengah bulan, agar rekap bulan berjalan tetap sesuai kesepakatan.
         </p>
       </Bagian>
@@ -143,7 +150,7 @@ export default function PanduanKeuangan() {
           <li>Bagian kecamatan yang belum disetor (kolom Sisa di Setoran Kecamatan)</li>
         </ul>
         <p>
-          Selisih lebihnya adalah bagian MADANI, sebelum dikurangi biaya DOKU dan biaya transfer. Lakukan
+          Selisih lebihnya adalah bagian MADANI, sebelum dikurangi biaya transfer keluar. Biaya QRIS sudah dipotong DOKU sebelum dana masuk ke akun. Lakukan
           pengecekan ini sebelum setiap jadwal transfer.
         </p>
       </Bagian>

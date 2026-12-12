@@ -9,6 +9,8 @@ type Baris = {
   nama: string;
   jumlah_transaksi: number;
   total_transaksi: number;
+  total_biaya?: number;
+  dasar_hitung?: number;
   persen_madani: number;
   persen_kecamatan: number;
   bagian_madani: number;
@@ -111,7 +113,7 @@ export default async function SetoranKecamatan({
     { judul: 'Total transaksi dicairkan', nilai: rupiah(totalTransaksi) },
     { judul: 'Bagian MADANI', nilai: rupiah(totalMadani) },
     { judul: 'Bagian kecamatan', nilai: rupiah(totalKecamatan) },
-    { judul: 'Belum disetor ke kecamatan', nilai: rupiah(totalSisa) },
+    { judul: 'Sisa yang harus disetor ke kecamatan', nilai: rupiah(totalSisa) },
   ];
 
   return (
@@ -167,9 +169,21 @@ export default async function SetoranKecamatan({
       </div>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-3 text-xs leading-relaxed text-neutral-600">
-        Dihitung dari transaksi yang sudah dicairkan pada bulan ini, memakai persentase di menu Bagi Hasil saat
-        halaman dibuka. Angka di ringkasan aplikasi mitra dihitung dari pekerjaan/pesanan selesai, jadi bisa
-        sedikit berbeda.
+        Dihitung dari transaksi yang sudah dicairkan pada bulan ini. Bagian MADANI dan kecamatan dihitung dari dana setelah dipotong biaya pembayaran (QRIS), memakai persentase di menu Bagi Hasil saat halaman dibuka. Angka di ringkasan aplikasi mitra dihitung dari pekerjaan/pesanan selesai, jadi bisa sedikit berbeda.
+      </div>
+
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
+        <div className="font-semibold text-neutral-900">Cara pakai halaman ini</div>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Pilih bulan di bagian atas lalu klik Buka. Rekap muncul per kecamatan.</li>
+          <li>Lihat kolom Sisa yang harus disetor. Itu bagian kecamatan yang belum Anda transfer.</li>
+          <li>Transfer sebesar Sisa ke rekening kecamatan/mitra lewat bank.</li>
+          <li>Isi nomor referensi transfer lalu klik Catat setoran. Jumlah boleh diubah bila disetor bertahap.</li>
+          <li>Status berubah menjadi Lunas bila sisanya Rp0. Riwayat setoran tampil di bagian bawah halaman.</li>
+        </ol>
+        <p className="mt-2 text-xs text-neutral-500">
+          Bagian MADANI tidak perlu disetor ke siapa pun. Panduan lengkap ada di menu Panduan Keuangan.
+        </p>
       </div>
 
       {error && (
@@ -193,7 +207,7 @@ export default async function SetoranKecamatan({
                 <div>
                   <div className="text-lg font-bold text-neutral-900">{r.nama}</div>
                   <div className="text-sm text-neutral-600">
-                    {r.jumlah_transaksi} transaksi dicairkan, total {rupiah(r.total_transaksi)}
+                    {r.jumlah_transaksi} transaksi dicairkan, total {rupiah(r.total_transaksi)}, biaya pembayaran {rupiah(r.total_biaya ?? 0)}, dasar hitung {rupiah(r.dasar_hitung ?? r.total_transaksi)}
                   </div>
                 </div>
                 <span
@@ -219,7 +233,7 @@ export default async function SetoranKecamatan({
                   <dd className="font-semibold text-neutral-900">{rupiah(r.sudah_disetor)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-neutral-500">Sisa</dt>
+                  <dt className="text-xs text-neutral-500">Sisa yang harus disetor</dt>
                   <dd className={`font-semibold ${sisa > 0 ? 'text-amber-700' : 'text-green-700'}`}>
                     {rupiah(sisa)}
                   </dd>
