@@ -193,6 +193,7 @@ export default function AdminShell({
   const notif = [
     { key: 'toko', n: counts.toko, teks: `${counts.toko} toko menunggu verifikasi`, href: '/admin/toko', icon: Store },
     { key: 'ktp', n: counts.ktp, teks: `${counts.ktp} KTP menunggu verifikasi`, href: '/admin/verifikasi-ktp', icon: ShieldCheck },
+    { key: 'ktp', n: counts.ktp, teks: `${counts.ktp} KTP menunggu verifikasi`, href: '/admin/siaran', icon: ShieldCheck },
     {
       key: 'penarikan',
       n: counts.penarikan,
