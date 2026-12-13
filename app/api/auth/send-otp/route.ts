@@ -61,7 +61,10 @@ export async function POST(request: NextRequest) {
     const { data: u } = await createAdminClient().auth.getUser(authHdr.slice(7));
     sudahLogin = !!u?.user;
   }
-  const ts = sudahLogin ? { ok: true } : await periksaTurnstile(token, ip);
+  // Akun demo (untuk reviewer Apple/Google) dikecualikan dari Turnstile.
+  const demoHp = process.env.DEMO_PHONE ? normalizePhone(process.env.DEMO_PHONE) : null;
+  const akunDemo = !!demoHp && !!phone && normalizePhone(phone) === demoHp;
+  const ts = sudahLogin || akunDemo ? { ok: true } : await periksaTurnstile(token, ip);
   if (!ts.ok) {
     return tolak('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.', 403);
   }
