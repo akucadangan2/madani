@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import {
+import { Megaphone, 
   AlertTriangle,
   Banknote,
   BarChart3,
@@ -67,6 +67,10 @@ const NAV: { judul: string; items: Item[] }[] = [
       { href: '/admin/kategori', label: 'Kategori', icon: Tags },
       { href: '/admin/bagi-hasil', label: 'Bagi Hasil', icon: Percent },
     ],
+  },
+  {
+    judul: 'Komunikasi',
+    items: [{ href: '/admin/siaran', label: 'Siaran Notifikasi', icon: Megaphone }],
   },
 ];
 
@@ -193,7 +197,6 @@ export default function AdminShell({
   const notif = [
     { key: 'toko', n: counts.toko, teks: `${counts.toko} toko menunggu verifikasi`, href: '/admin/toko', icon: Store },
     { key: 'ktp', n: counts.ktp, teks: `${counts.ktp} KTP menunggu verifikasi`, href: '/admin/verifikasi-ktp', icon: ShieldCheck },
-    { key: 'ktp', n: counts.ktp, teks: `${counts.ktp} KTP menunggu verifikasi`, href: '/admin/siaran', icon: ShieldCheck },
     {
       key: 'penarikan',
       n: counts.penarikan,
