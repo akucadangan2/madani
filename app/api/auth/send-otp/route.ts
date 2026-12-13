@@ -54,7 +54,14 @@ export async function POST(request: NextRequest) {
   const ip = ambilIp(request);
 
   // Cloudflare Turnstile: cek sebelum kode dikirim supaya bot tidak memicu WhatsApp/email.
-  const ts = await periksaTurnstile(token, ip);
+  // Langkah tautkan kontak kedua: pengguna sudah login, jadi Turnstile tidak diminta lagi.
+  let sudahLogin = false;
+  const authHdr = request.headers.get('authorization') ?? '';
+  if (authHdr.startsWith('Bearer ')) {
+    const { data: u } = await createAdminClient().auth.getUser(authHdr.slice(7));
+    sudahLogin = !!u?.user;
+  }
+  const ts = sudahLogin ? { ok: true } : await periksaTurnstile(token, ip);
   if (!ts.ok) {
     return tolak('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.', 403);
   }

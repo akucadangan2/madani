@@ -108,6 +108,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body?.tautkan === true) {
+      // Menautkan nomor HP ke akun yang sedang login (kontak cadangan).
+      const authHdr = request.headers.get('authorization') ?? '';
+      const tokenUser = authHdr.startsWith('Bearer ') ? authHdr.slice(7) : '';
+      let uidLogin: string | null = null;
+      if (tokenUser) {
+        const { data: pengguna } = await supabase.auth.getUser(tokenUser);
+        uidLogin = pengguna?.user?.id ?? null;
+      }
+      if (!uidLogin) {
+        return NextResponse.json({ error: 'Sesi login tidak valid' }, { status: 401 });
+      }
+      const nomorTanpaPlus = phone.replace(/^\+/, '');
+      const { data: dipakai } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('phone', nomorTanpaPlus)
+        .neq('id', uidLogin)
+        .maybeSingle();
+      if (dipakai) {
+        return NextResponse.json({ error: 'Nomor ini sudah dipakai akun lain.' }, { status: 409 });
+      }
+      const { error: errTaut } = await supabase.auth.admin.updateUserById(uidLogin, {
+        phone,
+        phone_confirm: true,
+      });
+      if (errTaut) {
+        return NextResponse.json({ error: 'Nomor ini tidak bisa ditautkan ke akun.' }, { status: 409 });
+      }
+      await supabase.from('profiles').update({ phone: nomorTanpaPlus }).eq('id', uidLogin);
+      await supabase.from('otp_codes').delete().eq('id', otpRow.id);
+      return NextResponse.json({ success: true });
+    }
+
     let userId: string | null | undefined;
 
     if (pakaiEmail) {
