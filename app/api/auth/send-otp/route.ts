@@ -2,7 +2,21 @@ import { randomInt } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendWhatsAppOtp } from '@/lib/fonnte';
-import { sendEmailOtp } from '@/lib/email-otp';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+
+// Email: kode dibuat dan dikirim oleh Supabase Auth (SMTP diatur di dashboard Supabase).
+async function kirimEmailSupabase(email: string, nama: string) {
+  const anon = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+  const { error } = await anon.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, data: nama ? { full_name: nama } : undefined },
+  });
+  if (error) throw error;
+}
 import { periksaTurnstile } from '@/lib/turnstile';
 
 const BATAS_PER_TUJUAN = 3; // maks kode per nomor/email per 10 menit
@@ -34,6 +48,7 @@ export async function POST(request: NextRequest) {
   const phone = typeof body?.phone === 'string' ? body.phone : '';
   const emailMentah = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const token = typeof body?.turnstileToken === 'string' ? body.turnstileToken : '';
+  const namaLengkap = typeof body?.fullName === 'string' ? body.fullName.trim().slice(0, 100) : '';
   if (!phone && !emailMentah) return tolak('Nomor HP atau email wajib diisi', 400);
 
   const ip = ambilIp(request);
@@ -127,7 +142,7 @@ export async function POST(request: NextRequest) {
 
   if (!isDemo) {
     try {
-      if (pakaiEmail) await sendEmailOtp(tujuan, code);
+      if (pakaiEmail) await kirimEmailSupabase(tujuan, namaLengkap);
       else await sendWhatsAppOtp(tujuan, code);
     } catch (e) {
       console.error('[send-otp] gagal kirim kode:', e);

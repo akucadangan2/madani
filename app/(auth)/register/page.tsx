@@ -38,7 +38,7 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          metode === 'email' ? { email, turnstileToken: token } : { phone, turnstileToken: token }
+          metode === 'email' ? { email, fullName: nama, turnstileToken: token } : { phone, turnstileToken: token }
         ),
       });
       const data = await res.json().catch(() => null);
