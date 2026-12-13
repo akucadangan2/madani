@@ -83,6 +83,33 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
+  // Saat daftar: kedua kontak (yang dipakai untuk kode dan kontak cadangan) harus belum terdaftar.
+  if (body?.daftar === true) {
+    const kedua = typeof body?.kedua === 'string' ? body.kedua.trim() : '';
+    const daftarHp: string[] = [];
+    const daftarEmail: string[] = [];
+    (pakaiEmail ? daftarEmail : daftarHp).push(tujuan);
+    if (kedua) {
+      if (kedua.includes('@')) daftarEmail.push(kedua.toLowerCase());
+      else daftarHp.push(normalizePhone(kedua));
+    }
+    let terdaftar = false;
+    for (const hp of daftarHp) {
+      const { data: idHp, error: errHp } = await supabase.rpc('cari_user_id_hp', {
+        p_hp: hp.replace(/^\+/, ''),
+      });
+      if (errHp) return tolak('Terjadi kesalahan di server', 500);
+      if (typeof idHp === 'string' && idHp) terdaftar = true;
+    }
+    for (const em of daftarEmail) {
+      const { data } = await supabase.rpc('cari_user_id_email', { p_email: em });
+      if (typeof data === 'string' && data) terdaftar = true;
+    }
+    if (terdaftar) {
+      return tolak('Nomor HP atau email sudah terdaftar. Silakan masuk.', 409);
+    }
+  }
+
   // Akun demo untuk reviewer Apple/Google: kode tetap, tanpa kirim WhatsApp.
   const demoPhone = process.env.DEMO_PHONE ? normalizePhone(process.env.DEMO_PHONE) : null;
   const demoOtp = process.env.DEMO_OTP ?? '';

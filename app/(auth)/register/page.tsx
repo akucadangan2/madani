@@ -48,8 +48,8 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           metode === 'email'
-            ? { email: mail, fullName: nama, turnstileToken: token }
-            : { phone: hp, turnstileToken: token }
+            ? { email: mail, fullName: nama, daftar: true, kedua: hp, turnstileToken: token }
+            : { phone: hp, daftar: true, kedua: mail, turnstileToken: token }
         ),
       });
       const data = await res.json().catch(() => null);

@@ -121,6 +121,16 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Sesi login tidak valid' }, { status: 401 });
       }
       const nomorTanpaPlus = phone.replace(/^\+/, '');
+      const { data: idHp, error: errHp } = await supabase.rpc('cari_user_id_hp', {
+        p_hp: nomorTanpaPlus,
+        p_kecuali: uidLogin,
+      });
+      if (errHp) {
+        return NextResponse.json({ error: 'Terjadi kesalahan di server' }, { status: 500 });
+      }
+      if (typeof idHp === 'string' && idHp) {
+        return NextResponse.json({ error: 'Nomor ini sudah dipakai akun lain.' }, { status: 409 });
+      }
       const { data: dipakai } = await supabase
         .from('profiles')
         .select('id')
