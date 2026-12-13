@@ -9,6 +9,8 @@ import { createClient } from '@/lib/supabase/client';
 function VerifyOtpForm() {
   const params = useSearchParams();
   const phone = params.get('phone') || '';
+  const email = params.get('email') || '';
+  const tujuan = email || phone;
   const fullName = params.get('fullName') || '';
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,7 +25,7 @@ function VerifyOtpForm() {
       const res = await fetch('/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code, fullName }),
+        body: JSON.stringify(email ? { email, code, fullName } : { phone, code, fullName }),
       });
       const data = await res.json().catch(() => null);
 
@@ -69,7 +71,7 @@ function VerifyOtpForm() {
         </div>
         <h1 className="text-3xl font-extrabold text-ink-700">Masukkan kode OTP</h1>
         <p className="mt-2 text-neutral-600">
-          Kode 6 digit sudah dikirim lewat WhatsApp ke <span className="font-semibold text-ink-700">{phone}</span>.
+          Kode 6 digit sudah dikirim lewat {email ? 'email' : 'WhatsApp'} ke <span className="font-semibold text-ink-700">{tujuan}</span>.
         </p>
         {fullName && (
           <p className="mt-1 text-sm text-neutral-500">
@@ -107,9 +109,9 @@ function VerifyOtpForm() {
         </button>
 
         <p className="mt-5 text-center text-sm text-neutral-500">
-          Salah nomor?{' '}
+          {email ? 'Salah email?' : 'Salah nomor?'}{' '}
           <Link href="/login" className="font-semibold text-ink-700 underline underline-offset-4">
-            Ganti nomor
+            {email ? 'Ganti email' : 'Ganti nomor'}
           </Link>
         </p>
       </form>

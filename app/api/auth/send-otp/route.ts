@@ -2,11 +2,14 @@ import { randomInt } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendWhatsAppOtp } from '@/lib/fonnte';
+import { sendEmailOtp } from '@/lib/email-otp';
+import { periksaTurnstile } from '@/lib/turnstile';
 
-const BATAS_PER_NOMOR = 3; // maks kode per nomor per 10 menit
-const JEDA_DETIK = 60; // jarak minimal antar permintaan per nomor
+const BATAS_PER_TUJUAN = 3; // maks kode per nomor/email per 10 menit
+const JEDA_DETIK = 60; // jarak minimal antar permintaan per nomor/email
 const BATAS_PER_IP = 10; // maks kode per IP per jam
 const BATAS_HARIAN = Number(process.env.OTP_MAKS_HARIAN ?? 500); // pagar total per 24 jam
+const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function normalizePhone(phone: string) {
   const digits = phone.replace(/\D/g, '');
@@ -29,20 +32,39 @@ function tolak(pesan: string, status: number, retryDetik?: number) {
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const phone = typeof body?.phone === 'string' ? body.phone : '';
-  if (!phone) return tolak('Nomor HP wajib diisi', 400);
+  const emailMentah = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const token = typeof body?.turnstileToken === 'string' ? body.turnstileToken : '';
+  if (!phone && !emailMentah) return tolak('Nomor HP atau email wajib diisi', 400);
 
-  const normalizedPhone = normalizePhone(phone);
-  if (!/^\+628\d{8,11}$/.test(normalizedPhone)) {
-    return tolak('Nomor HP tidak valid. Gunakan nomor Indonesia, contoh 0812xxxxxxxx', 400);
+  const ip = ambilIp(request);
+
+  // Cloudflare Turnstile: cek sebelum kode dikirim supaya bot tidak memicu WhatsApp/email.
+  const ts = await periksaTurnstile(token, ip);
+  if (!ts.ok) {
+    return tolak('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.', 403);
+  }
+
+  const pakaiEmail = !!emailMentah && !phone;
+  const kolom: 'phone' | 'email' = pakaiEmail ? 'email' : 'phone';
+  let tujuan: string;
+  if (pakaiEmail) {
+    if (emailMentah.length > 254 || !POLA_EMAIL.test(emailMentah)) {
+      return tolak('Email tidak valid', 400);
+    }
+    tujuan = emailMentah;
+  } else {
+    tujuan = normalizePhone(phone);
+    if (!/^\+628\d{8,11}$/.test(tujuan)) {
+      return tolak('Nomor HP tidak valid. Gunakan nomor Indonesia, contoh 0812xxxxxxxx', 400);
+    }
   }
 
   const supabase = createAdminClient();
-  const ip = ambilIp(request);
 
   // Akun demo untuk reviewer Apple/Google: kode tetap, tanpa kirim WhatsApp.
   const demoPhone = process.env.DEMO_PHONE ? normalizePhone(process.env.DEMO_PHONE) : null;
   const demoOtp = process.env.DEMO_OTP ?? '';
-  const isDemo = !!demoPhone && !!demoOtp && normalizedPhone === demoPhone;
+  const isDemo = !pakaiEmail && !!demoPhone && !!demoOtp && tujuan === demoPhone;
 
   if (!isDemo) {
     const sekarang = Date.now();
@@ -50,15 +72,15 @@ export async function POST(request: NextRequest) {
     const satuJam = new Date(sekarang - 60 * 60 * 1000).toISOString();
     const sehari = new Date(sekarang - 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: terbaru, error: errNomor } = await supabase
+    const { data: terbaru, error: errTujuan } = await supabase
       .from('otp_codes')
       .select('created_at')
-      .eq('phone', normalizedPhone)
+      .eq(kolom, tujuan)
       .gte('created_at', sepuluhMenit)
       .order('created_at', { ascending: false });
-    if (errNomor) return tolak('Terjadi kesalahan di server', 500);
+    if (errTujuan) return tolak('Terjadi kesalahan di server', 500);
 
-    if ((terbaru?.length ?? 0) >= BATAS_PER_NOMOR) {
+    if ((terbaru?.length ?? 0) >= BATAS_PER_TUJUAN) {
       return tolak('Terlalu banyak permintaan kode. Coba lagi dalam 10 menit.', 429, 600);
     }
     const terakhir = terbaru?.[0]?.created_at;
@@ -93,7 +115,8 @@ export async function POST(request: NextRequest) {
   const { data: baris, error } = await supabase
     .from('otp_codes')
     .insert({
-      phone: normalizedPhone,
+      phone: pakaiEmail ? null : tujuan,
+      email: pakaiEmail ? tujuan : null,
       code,
       ip,
       expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
@@ -104,14 +127,15 @@ export async function POST(request: NextRequest) {
 
   if (!isDemo) {
     try {
-      await sendWhatsAppOtp(normalizedPhone, code);
+      if (pakaiEmail) await sendEmailOtp(tujuan, code);
+      else await sendWhatsAppOtp(tujuan, code);
     } catch (e) {
-      console.error('[send-otp] gagal kirim WhatsApp:', e);
+      console.error('[send-otp] gagal kirim kode:', e);
       // Jangan hitung permintaan yang gagal terkirim.
       await supabase.from('otp_codes').delete().eq('id', baris.id);
       return tolak('Gagal mengirim kode OTP. Coba lagi sebentar lagi.', 502);
     }
   }
 
-  return NextResponse.json({ success: true, phone: normalizedPhone });
+  return NextResponse.json(pakaiEmail ? { success: true, email: tujuan } : { success: true, phone: tujuan });
 }

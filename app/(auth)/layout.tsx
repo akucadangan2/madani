@@ -24,7 +24,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </Link>
           <div className="relative max-w-md">
             <h2 className="text-5xl font-extrabold leading-[1.05] text-white">
-              Masuk dengan kode WhatsApp. Tanpa password.
+              Masuk dengan kode WhatsApp atau email. Tanpa password.
             </h2>
             <p className="mt-4 text-white/70">
               Satu akun untuk cari kerja, jualan, dan belanja di kecamatanmu.

@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 const MAKS_PERCOBAAN = 5;
+const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function normalizePhone(phone: string) {
   const digits = phone.replace(/\D/g, '');
@@ -24,25 +25,36 @@ async function findUserIdByPhone(supabase: AdminClient, normalizedPhone: string)
   return null;
 }
 
+async function cariUserIdEmail(supabase: AdminClient, email: string) {
+  const { data } = await supabase.rpc('cari_user_id_email', { p_email: email });
+  return typeof data === 'string' ? data : null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
     const phoneRaw = typeof body?.phone === 'string' ? body.phone : '';
+    const emailRaw = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     const kode =
       typeof body?.code === 'string' || typeof body?.code === 'number' ? String(body.code).trim() : '';
     const fullName = typeof body?.fullName === 'string' ? body.fullName.trim().slice(0, 100) : '';
-    if (!phoneRaw || !kode) {
-      return NextResponse.json({ error: 'Nomor HP dan kode wajib diisi' }, { status: 400 });
+    if ((!phoneRaw && !emailRaw) || !kode) {
+      return NextResponse.json({ error: 'Nomor HP atau email dan kode wajib diisi' }, { status: 400 });
     }
 
-    const phone = normalizePhone(phoneRaw);
+    const pakaiEmail = !!emailRaw && !phoneRaw;
+    if (pakaiEmail && !POLA_EMAIL.test(emailRaw)) {
+      return NextResponse.json({ error: 'Email tidak valid' }, { status: 400 });
+    }
+
+    const phone = pakaiEmail ? '' : normalizePhone(phoneRaw);
     const supabase = createAdminClient();
 
-    // Ambil OTP terbaru yang masih berlaku untuk nomor ini (bukan dicari berdasarkan kode).
+    // Ambil OTP terbaru yang masih berlaku untuk tujuan ini (bukan dicari berdasarkan kode).
     const { data: otpRow } = await supabase
       .from('otp_codes')
       .select('id, code')
-      .eq('phone', phone)
+      .eq(pakaiEmail ? 'email' : 'phone', pakaiEmail ? emailRaw : phone)
       .gte('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(1)
@@ -75,33 +87,58 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Supabase menyimpan auth.users.phone tanpa tanda "+", jadi samakan formatnya.
-    const normalizedPhone = phone.replace(/^\+/, '');
+    let userId: string | null | undefined;
 
-    const { data: existingProfile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('phone', normalizedPhone)
-      .maybeSingle();
+    if (pakaiEmail) {
+      userId = await cariUserIdEmail(supabase, emailRaw);
+      if (!userId) {
+        const { data: created, error: createError } = await supabase.auth.admin.createUser({
+          email: emailRaw,
+          email_confirm: true,
+          user_metadata: { full_name: fullName },
+        });
+        if (createError) {
+          userId = await cariUserIdEmail(supabase, emailRaw);
+          if (!userId) {
+            return NextResponse.json({ error: createError.message }, { status: 500 });
+          }
+        } else {
+          userId = created.user.id;
+        }
+      }
+    } else {
+      // Supabase menyimpan auth.users.phone tanpa tanda "+", jadi samakan formatnya.
+      const normalizedPhone = phone.replace(/^\+/, '');
 
-    let userId: string | null | undefined = existingProfile?.id;
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('phone', normalizedPhone)
+        .maybeSingle();
+
+      userId = existingProfile?.id;
+
+      if (!userId) {
+        const { data: created, error: createError } = await supabase.auth.admin.createUser({
+          phone,
+          phone_confirm: true,
+          user_metadata: { full_name: fullName },
+        });
+
+        if (createError) {
+          // User sudah ada di auth.users tapi belum punya baris profiles.
+          userId = await findUserIdByPhone(supabase, normalizedPhone);
+          if (!userId) {
+            return NextResponse.json({ error: createError.message }, { status: 500 });
+          }
+        } else {
+          userId = created.user.id;
+        }
+      }
+    }
 
     if (!userId) {
-      const { data: created, error: createError } = await supabase.auth.admin.createUser({
-        phone,
-        phone_confirm: true,
-        user_metadata: { full_name: fullName },
-      });
-
-      if (createError) {
-        // User sudah ada di auth.users tapi belum punya baris profiles.
-        userId = await findUserIdByPhone(supabase, normalizedPhone);
-        if (!userId) {
-          return NextResponse.json({ error: createError.message }, { status: 500 });
-        }
-      } else {
-        userId = created.user.id;
-      }
+      return NextResponse.json({ error: 'Akun tidak ditemukan' }, { status: 500 });
     }
 
     // Password tetap per user (turunan ID user + rahasia server). Tidak diganti tiap login,
@@ -112,6 +149,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Konfigurasi server belum lengkap' }, { status: 500 });
     }
     const kataSandi = createHmac('sha256', rahasia).update(`madani-login:${userId}`).digest('hex');
+    const kredensial = pakaiEmail
+      ? { email: emailRaw, password: kataSandi }
+      : { phone, password: kataSandi };
 
     // Sign-in memakai client anon TERPISAH, supaya client admin tidak berubah jadi sesi user.
     const anon = createSupabaseClient(
@@ -119,16 +159,16 @@ export async function POST(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
-    let masuk = await anon.auth.signInWithPassword({ phone, password: kataSandi });
+    let masuk = await anon.auth.signInWithPassword(kredensial);
     if (masuk.error || !masuk.data.session) {
-      // Login pertama setelah perubahan ini (atau user baru): pasang password tetap sekali saja.
+      // Login pertama: pasang password tetap sekali saja.
       const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
         password: kataSandi,
       });
       if (updateError) {
         return NextResponse.json({ error: updateError.message }, { status: 500 });
       }
-      masuk = await anon.auth.signInWithPassword({ phone, password: kataSandi });
+      masuk = await anon.auth.signInWithPassword(kredensial);
     }
     const signInData = masuk.data;
     const signInError = masuk.error;

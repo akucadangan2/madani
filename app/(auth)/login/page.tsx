@@ -3,11 +3,18 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, KeyRound, Loader2, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
+import AuthIdentitas, { type Metode } from '@/components/auth-identitas';
+
+const PERLU_TOKEN = !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function LoginPage() {
   const router = useRouter();
+  const [metode, setMetode] = useState<Metode>('wa');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [token, setToken] = useState('');
+  const [reset, setReset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,17 +27,24 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify(
+          metode === 'email' ? { email, turnstileToken: token } : { phone, turnstileToken: token }
+        ),
       });
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
         setError(data?.error ?? 'Gagal mengirim OTP, coba lagi');
         setLoading(false);
+        setReset((n) => n + 1);
         return;
       }
 
-      router.push(`/verify-otp?phone=${encodeURIComponent(data?.phone ?? phone)}`);
+      router.push(
+        metode === 'email'
+          ? `/verify-otp?email=${encodeURIComponent(data?.email ?? email)}`
+          : `/verify-otp?phone=${encodeURIComponent(data?.phone ?? phone)}`
+      );
     } catch {
       setError('Tidak bisa terhubung ke server');
       setLoading(false);
@@ -46,30 +60,24 @@ export default function LoginPage() {
 
         <h1 className="text-3xl font-extrabold text-ink-700">Masuk ke MADANI</h1>
         <p className="mt-2 text-neutral-600">
-          Masukkan nomor HP yang terdaftar. Kami kirim kode OTP lewat WhatsApp.
+          Pilih verifikasi lewat WhatsApp atau email. Kami kirim kode OTP ke tujuan yang kamu pilih.
         </p>
 
         <div className="mt-8">
-          <label htmlFor="phone" className="mb-1.5 block text-sm font-semibold text-neutral-800">
-            Nomor HP (WhatsApp)
-          </label>
-          <div className="relative">
-            <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" />
-            <input
-              id="phone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                if (error) setError('');
-              }}
-              required
-              placeholder="0812 3456 7890"
-              className="h-14 w-full rounded-2xl border-2 border-neutral-200 bg-white pl-12 pr-4 text-[15px] font-medium text-neutral-900 outline-none transition placeholder:font-normal placeholder:text-neutral-400 focus:border-ink-700"
-            />
-          </div>
+          <AuthIdentitas
+            metode={metode}
+            onMetode={(m) => {
+              setMetode(m);
+              setError('');
+            }}
+            phone={phone}
+            onPhone={setPhone}
+            email={email}
+            onEmail={setEmail}
+            onToken={setToken}
+            resetKey={reset}
+            onUbah={() => error && setError('')}
+          />
         </div>
 
         {error && (
@@ -79,7 +87,7 @@ export default function LoginPage() {
         )}
 
         <button
-          disabled={loading}
+          disabled={loading || (PERLU_TOKEN && !token)}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-ink-700 py-3.5 font-semibold text-white hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? (
@@ -89,7 +97,7 @@ export default function LoginPage() {
             </>
           ) : (
             <>
-              Kirim OTP via WhatsApp
+              {metode === 'email' ? 'Kirim OTP via Email' : 'Kirim OTP via WhatsApp'}
               <ArrowRight className="h-4 w-4" />
             </>
           )}
