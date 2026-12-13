@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
   const akunDemo = !!demoHp && !!phone && normalizePhone(phone) === demoHp;
   const ts = sudahLogin || akunDemo ? { ok: true } : await periksaTurnstile(token, ip);
   if (!ts.ok) {
-    return tolak('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.', 403);
+    return tolak('Verifikasi keamanan gagal. Perbarui aplikasi MADANI ke versi terbaru, atau muat ulang halaman ini lalu coba lagi.', 403);
   }
 
   const pakaiEmail = !!emailMentah && !phone;
