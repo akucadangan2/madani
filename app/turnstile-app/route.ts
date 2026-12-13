@@ -17,7 +17,7 @@ function kirim(p){ try { TurnstileChannel.postMessage(p); } catch (e) {} }
 function pasang(){
   if (!KUNCI) { kirim('NOKEY'); return; }
   turnstile.render('#kotak', {
-    sitekey: KUNCI,
+    sitekey: KUNCI, appearance: 'interaction-only',
     language: 'id',
     callback: function(t){ kirim(t); },
     'expired-callback': function(){ kirim('EXPIRED'); },
